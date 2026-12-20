@@ -119,7 +119,7 @@ export function macroPlugin(web = false): Plugin {
       // En GitHub la copia incluida es solo respaldo: siempre se intenta renovar.
       if (process.env.CI || !s.entry || Date.now() - s.entry.fetchedAt >= TTL) await refresh(d);
     }));
-    const missing = SERIES.filter((d) => !state(d.id).entry);
+    const missing = SERIES.filter((d) => !state(d.id).entry || state(d.id).error);
     if (missing.length) {
       await new Promise((r) => setTimeout(r, 30_000)); // segunda vuelta: los rechazos por exceso de pedidos se pasan solos
       await Promise.all(missing.map(refresh));
