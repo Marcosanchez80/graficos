@@ -2,9 +2,9 @@
 
 Fecha: 18 de diciembre de 2026. Windows 11, Node.js 24.19 y Chrome 159, con datos reales.
 
-**Suite de Playwright: 65 pruebas, 65 aprobadas, 0 fallidas.** Se repite con `npm test`.
+**Suite de Playwright: 74 pruebas.** En la última pasada completa (20-12-2026) aprobaron 73; falló la del M2 global porque FRED no entregó a la propia prueba el dato de comparación. Se le añadieron reintentos y, repetida sola, aprobó. Se repite con `npm test`.
 
-**Versión web** (`npm run build:web`, publicada en GitHub Pages): 62 aprobadas contra el enlace público. Las otras 3 importan módulos del código fuente y no se pueden ejecutar ahí. El teléfono se probó emulado en Chrome (Pixel 7), no en un teléfono real.
+**Versión web** (`npm run build:web`, publicada en GitHub Pages): en la primera publicación aprobaron 62 de 65 contra el enlace público. Tras añadir divisas y favoritos (20-12-2026) se repitieron contra el enlace solo las pruebas de divisas, teléfono y macro: 13 aprobadas y 1 omitida. Las 3 que no se ejecutan ahí importan módulos del código fuente y no se pueden ejecutar ahí. El teléfono se probó emulado en Chrome (Pixel 7), no en un teléfono real.
 
 Tres niveles, sin mezclarlos:
 
