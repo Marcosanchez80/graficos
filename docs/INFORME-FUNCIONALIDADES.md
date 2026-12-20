@@ -4,7 +4,7 @@ Fecha: 18 de diciembre de 2026. Windows 11, Node.js 24.19 y Chrome 159, con dato
 
 **Suite de Playwright: 65 pruebas, 65 aprobadas, 0 fallidas.** Se repite con `npm test`.
 
-**Versión web** (`npm run build:web`, servida como archivos desde una subcarpeta): 62 aprobadas. Las otras 3 importan módulos del código fuente y no se pueden ejecutar ahí. El teléfono se probó emulado en Chrome (Pixel 7), no en un teléfono real.
+**Versión web** (`npm run build:web`, publicada en GitHub Pages): 62 aprobadas contra el enlace público. Las otras 3 importan módulos del código fuente y no se pueden ejecutar ahí. El teléfono se probó emulado en Chrome (Pixel 7), no en un teléfono real.
 
 Tres niveles, sin mezclarlos:
 

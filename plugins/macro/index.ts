@@ -116,7 +116,8 @@ export function macroPlugin(web = false): Plugin {
     await Promise.all(SERIES.map(async (d) => {
       await fromDisk(d);
       const s = state(d.id);
-      if (!s.entry || Date.now() - s.entry.fetchedAt >= TTL) await refresh(d);
+      // En GitHub la copia incluida es solo respaldo: siempre se intenta renovar.
+      if (process.env.CI || !s.entry || Date.now() - s.entry.fetchedAt >= TTL) await refresh(d);
     }));
     const missing = SERIES.filter((d) => !state(d.id).entry);
     if (missing.length) {
