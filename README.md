@@ -17,6 +17,8 @@ Entra siempre por **http://localhost:5173**. Tus datos se guardan en el navegado
 | Quiero… | Cómo |
 |---|---|
 | Cambiar de símbolo | Pulsa el símbolo arriba a la izquierda, o uno de la lista |
+| Guardar un favorito | La estrella ☆ del gráfico; se ven en **Lista → Favoritos**. Al lado, **Más vistos** se llena solo |
+| Ver divisas en vivo | **Lista → Divisas**, o escribe EURUSD, USDCAD, GBPUSD… |
 | Agregar un indicador | **Indicadores**, y escribe RSI, MACD, VWAP… |
 | Pegar un indicador de TradingView | **Editor Pine** → Nuevo → pega → **Ejecutar** (Ctrl+Enter) |
 | Guardar un script | Ctrl+S dentro del editor; queda en **Mis indicadores** |
@@ -26,7 +28,7 @@ Entra siempre por **http://localhost:5173**. Tus datos se guardan en el navegado
 | Varios gráficos a la vez | El botón de diseño, a la derecha de Indicadores |
 | Copia de seguridad | **Ajustes** → Exportar copia |
 
-**Símbolos:** `BTCUSDT` es spot de Binance y `BTCUSDT.P` su perpetuo. También hay `coinbase:BTC-USD`, `hyperliquid:BTC` y los mercados HIP-3, como `hyperliquid:xyz:GOLD`, `SILVER`, `CL` (petróleo), `SP500`, `EUR` o `NVDA`.
+**Símbolos:** `BTCUSDT` es spot de Binance y `BTCUSDT.P` su perpetuo. También hay `coinbase:BTC-USD`, `hyperliquid:BTC` y los mercados HIP-3, como `hyperliquid:xyz:GOLD`, `SILVER`, `CL` (petróleo), `SP500`, `EUR` o `NVDA`. Las divisas en vivo son de Kraken (`kraken:EURUSD`); las que empiezan con `FX:` son el tipo de cambio oficial, con un solo dato por día.
 
 ## Compartirla con un enlace
 

@@ -1,6 +1,7 @@
 // Precios en vivo para la lista de seguimiento y las alertas.
 import { Signal } from '../core/dom';
 import { FUTURES_WS, HL_WS, SPOT_WS, hlCoin } from './market';
+import { KRAKEN_WS, krakenName } from './kraken';
 import { ResilientSocket } from './socket';
 
 export interface Quote { last: number; open: number | null; at: number }
@@ -59,6 +60,8 @@ class Quotes {
     } else if (p === 'coinbase') {
       void this.coinbaseRest(symbol);
       this.coinbaseSocket().send({ type: 'subscribe', product_ids: [t.toUpperCase()], channels: ['ticker'] });
+    } else if (p === 'kraken') {
+      this.krakenSocket().send({ method: 'subscribe', params: { channel: 'ticker', symbol: [krakenName(t)] } });
     } else if (p === 'hyperliquid') {
       void this.hlRest();
       this.hlTimer ??= setInterval(() => void this.hlRest(), 30_000); // la apertura de 24 h solo llega por REST
@@ -70,6 +73,22 @@ class Quotes {
     const [p, t] = this.split(symbol);
     if (p === 'binance') this.socks.get(/\.P$/i.test(t) ? 'futures' : 'spot')?.send({ method: 'UNSUBSCRIBE', params: [this.stream(symbol)], id: this.nextId++ });
     else if (p === 'coinbase') this.socks.get('coinbase')?.send({ type: 'unsubscribe', product_ids: [t.toUpperCase()], channels: ['ticker'] });
+    else if (p === 'kraken') this.socks.get('kraken')?.send({ method: 'unsubscribe', params: { channel: 'ticker', symbol: [krakenName(t)] } });
+  }
+
+  private krakenSocket(): ResilientSocket {
+    let s = this.socks.get('kraken');
+    if (!s) {
+      s = new ResilientSocket(KRAKEN_WS, {
+        onOpen: (send) => {
+          const all = this.of('kraken').map((x) => krakenName(this.split(x)[1]));
+          if (all.length) send({ method: 'subscribe', params: { channel: 'ticker', symbol: all } });
+        },
+        onMessage: (m) => { if (m.channel === 'ticker') for (const d of m.data) this.set(`kraken:${d.symbol.replace('/', '')}`, d.last, d.last - d.change); },
+      });
+      this.socks.set('kraken', s);
+    }
+    return s;
   }
 
   private stream(symbol: string): string { return `${this.split(symbol)[1].replace(/\.P$/i, '').toLowerCase()}@miniTicker`; }

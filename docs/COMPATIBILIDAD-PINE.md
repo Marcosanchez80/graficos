@@ -27,6 +27,7 @@ De estos, solo SMA, EMA, RSI y los cierres de `request.security` se compararon c
 |---|---|---|
 | `fill()` entre dos `hline()` | No dibuja nada ni da error | Usa `bgcolor()` o `fill()` entre dos `plot()` |
 | `request.economic`, `financial`, `earnings`, `dividends`, `splits`, `seed`, `quandl`, `currency_rate` | Devuelven `na` sin error | La consola avisa. Para M2 y divisas usa `request.security("ECONOMICS:…")` |
+| `KRAKEN:EURUSD` y los otros 11 pares de divisas de Kraken | Funcionan | Las criptomonedas de Kraken no están |
 | Símbolos que la app no tiene (`TVC:DXY`, `BYBIT:…`, acciones de NASDAQ) | Devuelven `na` sin error | La consola dice cuáles faltan |
 | Funciones que PineTS no tiene | «… is not a function». No trae línea: la app marca la primera aparición del nombre | Botón **Adaptar con IA** |
 | Errores de sintaxis | Traen línea, pero PineTS puede señalar el punto donde se perdió y no la causa. Un paréntesis sin cerrar en la línea 3 se marca al final del script | Revisa también las líneas anteriores |

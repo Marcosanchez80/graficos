@@ -1,3 +1,4 @@
+import { getText } from '../plugins/macro/http';
 import { consoleOf, expect, lastId, plots, runInEditor, runOk, test } from './util';
 
 const X: [string, string][] = [['EUM2', 'FX:EURUSD'], ['CAM2', 'FX_IDC:CADUSD'], ['GBM2', 'FX:GBPUSD'], ['CHM2', 'FX_IDC:CHFUSD'], ['RUM2', 'FX_IDC:RUBUSD'], ['NZM2', 'FX_IDC:NZDUSD'], ['FIM2', 'FX:EURUSD'], ['CNM2', 'FX_IDC:CNYUSD'], ['TWM2', 'FX_IDC:TWDUSD'], ['HKM2', 'FX_IDC:HKDUSD'], ['INM2', 'FX_IDC:INRUSD'], ['JPM2', 'FX_IDC:JPYUSD'], ['PHM2', 'FX_IDC:PHPUSD'], ['SGM2', 'FX_IDC:SGDUSD'], ['BRM2', 'FX_IDC:BRLUSD'], ['COM2', 'FX_IDC:COPUSD'], ['MXM2', 'FX_IDC:MXNUSD'], ['AEM2', 'FX_IDC:AEDUSD'], ['TRM2', 'FX_IDC:TRYUSD'], ['ZAM2', 'FX_IDC:ZARUSD']];
@@ -12,7 +13,8 @@ ${X.map(([m]) => `plot(${m.toLowerCase()}, "${m}", display=display.none)`).join(
 `;
 
 async function fredM2(): Promise<[number, number][]> {
-  const t = await (await fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=M2SL', { headers: { 'User-Agent': 'Mozilla/5.0' } })).text();
+  const t = await getText('https://fred.stlouisfed.org/graph/fredgraph.csv?id=M2SL', { timeoutMs: 20_000 }); // reintenta: FRED rechaza pedidos seguidos
+  if (!t.startsWith('observation_date')) throw new Error(`FRED no entregó la serie: ${t.slice(0, 80)}`);
   return t.trim().split('\n').slice(1).map((l) => l.split(',')).filter((r) => r[1] && r[1].trim() !== '.').map(([d, v]) => [Date.parse(d), Number(v) * 1e9]);
 }
 

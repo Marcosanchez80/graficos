@@ -1,4 +1,5 @@
 // Nombres de símbolos entre Pine y Vela.
+import { isKrakenPair } from '../data/kraken';
 //
 // PineTS 0.13.1 corta el símbolo de request.security en el segundo «:» y descarta la bolsa:
 // "ECONOMICS:EUM2*FX:EURUSD" llega como "EUM2*FX" y "BYBIT:BTCUSDT" como "BTCUSDT". Para no perder
@@ -6,9 +7,9 @@
 // pedidos que vuelven del worker. El cambio conserva el largo: las columnas de los errores no se mueven.
 
 const MACRO = ['ECONOMICS', 'FX_IDC', 'FX'];
-const SERVED = ['BINANCE', 'COINBASE', 'HYPERLIQUID'];
+const SERVED = ['BINANCE', 'COINBASE', 'HYPERLIQUID', 'KRAKEN'];
 const NOT_SERVED = [
-  'TVC', 'CRYPTOCAP', 'CRYPTO', 'INDEX', 'BYBIT', 'OKX', 'KRAKEN', 'BITSTAMP', 'BITFINEX', 'BITGET', 'KUCOIN', 'GEMINI', 'MEXC', 'GATEIO', 'BITMEX', 'DERIBIT', 'HUOBI', 'HTX',
+  'TVC', 'CRYPTOCAP', 'CRYPTO', 'INDEX', 'BYBIT', 'OKX', 'BITSTAMP', 'BITFINEX', 'BITGET', 'KUCOIN', 'GEMINI', 'MEXC', 'GATEIO', 'BITMEX', 'DERIBIT', 'HUOBI', 'HTX',
   'NASDAQ', 'NYSE', 'AMEX', 'ARCA', 'CBOE', 'SP', 'DJ', 'FRED', 'OANDA', 'FOREXCOM', 'CAPITALCOM', 'PEPPERSTONE', 'SAXO', 'ICMARKETS', 'FXCM', 'CME', 'CME_MINI', 'COMEX', 'NYMEX', 'CBOT',
   'ICEUS', 'ICEEUR', 'EUREX', 'XETR', 'LSE', 'TSE', 'HKEX', 'SSE', 'SZSE', 'NSE', 'BSE', 'BMV', 'BMFBOVESPA', 'GLASSNODE', 'COINMETRICS', 'INTOTHEBLOCK', 'DEFILLAMA', 'COINGLASS', 'QUANDL',
   'COT', 'USI', 'RUS', 'BLACKBULL', 'EIGHTCAP', 'VANTAGE', 'SKILLING', 'CURRENCYCOM', 'BNC', 'LMAX',
@@ -56,6 +57,7 @@ export function routeSymbol(requested: string): Route {
   if (!KNOWN.has(prefix)) return /^[a-z0-9]+$/.test(m[1]) ? { symbol: `hyperliquid:${s}${mod}` } : { missing: s };
   if (NOT_SERVED.includes(prefix) || /[*/+()\s]/.test(ticker)) return { missing: s };
   if (prefix === 'BINANCE') return { symbol: `binance:${ticker.replace(/PERP$/i, '.P')}${mod}` };
+  if (prefix === 'KRAKEN') return isKrakenPair(ticker) ? { symbol: `kraken:${ticker.toUpperCase()}${mod}` } : { missing: s }; // solo divisas
   if (prefix === 'COINBASE') {
     const q = COINBASE.exec(ticker.toUpperCase());
     return q ? { symbol: `coinbase:${q[1]}-${q[2]}${mod}` } : { missing: s };

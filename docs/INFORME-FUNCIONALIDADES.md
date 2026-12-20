@@ -32,6 +32,14 @@ Tres niveles, sin mezclarlos:
 | Valores enormes | «123,5 B» en el formato del eje y todas las cifras en la leyenda |
 | Bar Replay | El último dato de un script coincide con el cursor: no ve velas futuras. Avanzar, reproducir, pausar y salir |
 
+### Divisas, favoritos y más vistos
+
+- **Divisas en vivo (Kraken, sin clave):** 12 pares. EUR/USD en 5 min, USD/CAD en 1 h y GBP/USD en diario coinciden con Kraken en más de 600 velas cerradas cada uno; las de 2 h, armadas con velas de 1 h, en más de 300.
+- **Pares que se negocian poco en Kraken:** USD/JPY, EUR/JPY, AUD/JPY, EUR/CAD y EUR/AUD. Muchas velas cortas salen planas; para el yen conviene `hyperliquid:xyz:JPY`.
+- **Son precios de Kraken**, que opera también en fin de semana, con poco volumen. Pueden diferir un poco de los de OANDA o de un bróker.
+- **Tipo de cambio oficial (`FX:`):** sigue siendo un dato por día. El gráfico ofrece un botón para abrir el par en vivo.
+- **Favoritos y más vistos:** la estrella del gráfico guarda el símbolo y se conserva al recargar; los más vistos se ordenan solos (una visita cuenta a los 5 s).
+
 ### Indicadores y dibujos
 
 | Función | Cómo se comprobó |
@@ -77,7 +85,8 @@ La notificación del sistema se probó con un sustituto que registra la llamada;
 
 ## No está
 
-- **Bybit, OKX y Kraken:** el encargo los pedía solo si era rápido. Un script que los pida recibe un aviso.
+- **Bybit, OKX y las criptomonedas de Kraken:** el encargo los pedía solo si era rápido. Un script que los pida recibe un aviso.
+- **Más historial de divisas:** Kraken entrega las últimas 720 velas de cada intervalo (2 días y medio en 5 min, un mes en 1 h, casi 2 años en diario).
 - **Acciones e índices de bolsas tradicionales:** no hay fuente gratuita sin clave. Los HIP-3 son perpetuos que siguen su precio, no la acción.
 - **Alertas con la app cerrada:** harían falta un servidor y cuentas.
 - **Sincronización entre equipos:** usa la copia de seguridad.

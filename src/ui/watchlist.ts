@@ -2,25 +2,58 @@
 import type { SymbolDescriptor } from '@luxalgo/vela/plugin';
 import { describe, normSymbol, openSymbol, ws } from '../app';
 import { load, save } from '../core/boot';
-import { ask, h, icon, iconBtn, promptFields } from '../core/dom';
+import { ask, h, icon, iconBtn, promptFields, Signal } from '../core/dom';
 import { num, price } from '../core/format';
 import { changePct, quotes } from '../data/quotes';
 
-interface Lists { active: string; sort: Sort; lists: Record<string, string[]>; favs: string[] }
+type View = 'lists' | 'favs' | 'top';
+interface Lists { active: string; sort: Sort; lists: Record<string, string[]>; favs: string[]; view?: View; views?: Record<string, number>; v?: number }
 type Sort = 'manual' | 'name' | 'price' | 'change' | 'change-asc';
 const B = (...t: string[]) => t.map((x) => `binance:${x}`);
+/** USDT se usa como dólar donde no hay otro par en vivo. */
+const FOREX = ['kraken:EURUSD', 'kraken:GBPUSD', 'kraken:USDCAD', 'hyperliquid:xyz:JPY', 'kraken:AUDUSD', 'kraken:USDCHF', 'kraken:EURGBP', 'kraken:EURCHF', 'binance:USDTMXN'];
 const DEFAULTS: Lists = {
-  active: 'Principal', sort: 'manual', favs: [],
+  active: 'Principal', sort: 'manual', favs: [], v: 2,
   lists: {
     Principal: B('BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'HYPEUSDT', 'ZECUSDT', 'DOGEUSDT', 'LINKUSDT', 'AVAXUSDT', 'ADAUSDT', 'TRXUSDT', 'SUIUSDT', 'BCHUSDT', 'DOTUSDT', 'LTCUSDT', 'NEARUSDT', 'AAVEUSDT', 'PEPEUSDT', 'ENAUSDT'),
     Perpetuos: [...B('BTCUSDT.P', 'ETHUSDT.P', 'SOLUSDT.P'), 'hyperliquid:BTC', 'hyperliquid:HYPE'],
+    Divisas: FOREX,
     'Oro, índices y acciones': ['GOLD', 'SILVER', 'CL', 'XYZ100', 'SP500', 'EUR', 'NVDA', 'TSLA'].map((x) => `hyperliquid:xyz:${x}`),
   },
 };
 const st: Lists = load('lists', DEFAULTS);
 if (!st.lists[st.active]) st.active = Object.keys(st.lists)[0] ?? 'Principal';
 st.lists[st.active] ??= [];
-const items = (): string[] => st.lists[st.active];
+if ((st.v ?? 1) < 2) { // quien ya usaba la app también recibe la lista nueva
+  st.lists.Divisas ??= FOREX;
+  st.v = 2;
+  save('lists', st);
+}
+const TOP = 25;
+const view = (): View => st.view ?? 'lists';
+const views = (): Record<string, number> => (st.views ??= {});
+const items = (): string[] => view() === 'favs' ? st.favs
+  : view() === 'top' ? Object.entries(views()).sort((a, b) => b[1] - a[1]).slice(0, TOP).map(([s]) => s)
+    : st.lists[st.active];
+const setItems = (l: string[]): void => { if (view() === 'favs') st.favs = l; else if (view() === 'lists') st.lists[st.active] = l; };
+
+export const favsChanged = new Signal();
+export const isFav = (symbol: string): boolean => st.favs.includes(normSymbol(symbol));
+export function toggleFav(symbol: string): boolean {
+  const s = normSymbol(symbol);
+  const on = !st.favs.includes(s);
+  st.favs = on ? [...st.favs, s] : st.favs.filter((x) => x !== s);
+  persist();
+  favsChanged.emit();
+  return on;
+}
+/** Suma una visita; la cuenta vive solo en este navegador. */
+export function countView(symbol: string): void {
+  const s = normSymbol(symbol);
+  views()[s] = (views()[s] ?? 0) + 1;
+  save('lists', st);
+  if (view() === 'top') draw();
+}
 const persist = (): void => { save('lists', st); draw(); };
 
 const unwatch = new Map<string, () => void>();
@@ -38,7 +71,8 @@ function paint(symbol: string): void {
   const c = cells.get(symbol);
   const q = quotes.get(symbol);
   if (!c || !q) return;
-  c.last.textContent = price(q.last);
+  const pip = /^kraken:/.test(symbol) ? (/JPY$/.test(symbol) ? 3 : 5) : 0; // las divisas se leen con todos sus decimales
+  c.last.textContent = pip ? q.last.toLocaleString('es-ES', { minimumFractionDigits: pip, maximumFractionDigits: pip }) : price(q.last);
   if (c.prev && q.last !== c.prev) {
     c.last.classList.remove('up', 'down');
     void c.last.offsetWidth; // reinicia el destello
@@ -52,6 +86,7 @@ function paint(symbol: string): void {
 
 function sorted(): string[] {
   const l = [...items()];
+  if (view() === 'top') return l;
   const by = (f: (s: string) => number, dir = -1) => l.sort((a, b) => dir * ((f(a) || 0) - (f(b) || 0)));
   if (st.sort === 'name') l.sort((a, b) => describe(a).name.localeCompare(describe(b).name));
   else if (st.sort === 'price') by((s) => quotes.get(s)?.last ?? 0);
@@ -66,10 +101,14 @@ function row(symbol: string): HTMLElement {
   const fav = st.favs.includes(symbol);
   const last = h('span', { class: 'gl-last' }, '…');
   const pct = h('span', { class: 'gl-pct' }, '');
-  const el = h('div', { class: 'gl-wrow', role: 'listitem', draggable: st.sort === 'manual', 'data-symbol': symbol },
-    h('button', { class: `gl-star${fav ? ' on' : ''}`, type: 'button', title: 'Favorito', 'aria-label': `Favorito ${d.name}`, 'aria-pressed': String(fav), onclick: () => { st.favs = fav ? st.favs.filter((x) => x !== symbol) : [...st.favs, symbol]; persist(); } }, icon('star', 14)),
+  const el = h('div', { class: 'gl-wrow', role: 'listitem', draggable: st.sort === 'manual' && view() !== 'top', 'data-symbol': symbol },
+    h('button', { class: `gl-star${fav ? ' on' : ''}`, type: 'button', title: 'Favorito', 'aria-label': `Favorito ${d.name}`, 'aria-pressed': String(fav), onclick: () => toggleFav(symbol) }, icon('star', 14)),
     h('button', { class: 'gl-wmain', type: 'button', title: d.hint, onclick: () => openSymbol(symbol) }, h('span', { class: 'gl-wname' }, d.name), h('span', { class: `gl-kind k-${d.kind.toLowerCase()}` }, d.kind), last, pct),
-    iconBtn('close', `Quitar ${d.name}`, () => { st.lists[st.active] = items().filter((x) => x !== symbol); persist(); }, 13));
+    iconBtn('close', `Quitar ${d.name}`, () => {
+      if (view() === 'favs') { toggleFav(symbol); return; }
+      if (view() === 'top') delete views()[symbol]; else setItems(items().filter((x) => x !== symbol));
+      persist();
+    }, 13));
   el.addEventListener('dragstart', () => { dragging = symbol; });
   el.addEventListener('dragover', (e) => e.preventDefault());
   el.addEventListener('drop', (e) => {
@@ -77,18 +116,29 @@ function row(symbol: string): HTMLElement {
     if (!dragging || dragging === symbol) return;
     const l = items().filter((x) => x !== dragging);
     l.splice(l.indexOf(symbol), 0, dragging);
-    st.lists[st.active] = l;
+    setItems(l);
     persist();
   });
   cells.set(symbol, { row: el, last, pct, prev: 0 });
   return el;
 }
 
+const EMPTY: Record<View, string> = {
+  lists: 'La lista está vacía. Busca un símbolo arriba para agregarlo.',
+  favs: 'Todavía no hay favoritos. Toca la estrella del gráfico, o la de cualquier símbolo, para guardarlo aquí.',
+  top: 'Aquí aparecerán solos los gráficos que más abras.',
+};
+const $views = h('div', { class: 'gl-views', role: 'group', 'aria-label': 'Qué mostrar' },
+  ...([['lists', 'Listas'], ['favs', 'Favoritos'], ['top', 'Más vistos']] as const).map(([v, t]) => h('button', { type: 'button', 'data-view': v, onclick: () => { st.view = v; persist(); } }, t)));
+
 function draw(): void {
+  $views.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view())));
+  $bar.hidden = view() !== 'lists';
+  $addbox.hidden = view() === 'top';
   const list = sorted();
   for (const [s, off] of unwatch) if (!list.includes(s)) { off(); unwatch.delete(s); }
   cells.clear();
-  $rows.replaceChildren(...(list.length ? list.map(row) : [h('p', { class: 'gl-muted pad' }, 'La lista está vacía. Busca un símbolo arriba para agregarlo.')]));
+  $rows.replaceChildren(...(list.length ? list.map(row) : [h('p', { class: 'gl-muted pad' }, EMPTY[view()])]));
   for (const s of list) { if (!unwatch.has(s)) unwatch.set(s, quotes.watch(s)); paint(s); }
   $pick.replaceChildren(...Object.keys(st.lists).map((n) => h('option', { value: n, selected: n === st.active }, n)));
   $sort.value = st.sort;
@@ -102,7 +152,9 @@ export function markActive(): void {
 
 export function addSymbol(symbol: string): void {
   const s = normSymbol(symbol);
-  if (!items().includes(s)) { st.lists[st.active] = [...items(), s]; persist(); }
+  if (view() === 'favs') { if (!isFav(s)) toggleFav(s); return; }
+  const l = st.lists[st.active];
+  if (!l.includes(s)) { st.lists[st.active] = [...l, s]; persist(); }
 }
 
 let pool: SymbolDescriptor[] = [];
@@ -123,8 +175,7 @@ $add.addEventListener('input', search);
 $add.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $hits.querySelector('button')?.click(); if (e.key === 'Escape') $hits.hidden = true; });
 document.addEventListener('pointerdown', (e) => { if (!$hits.contains(e.target as Node) && e.target !== $add) $hits.hidden = true; });
 
-export const $watchlist = h('section', { class: 'gl-panel', 'aria-label': 'Lista de seguimiento' },
-  h('div', { class: 'gl-panelbar' }, $pick, $sort,
+const $bar = h('div', { class: 'gl-panelbar' }, $pick, $sort,
     iconBtn('plus', 'Lista nueva', async () => {
       const r = await promptFields('Lista nueva', [{ key: 'name', label: 'Nombre' }], 'Crear');
       if (r?.name && !st.lists[r.name]) { st.lists[r.name] = []; st.active = r.name; persist(); }
@@ -135,8 +186,9 @@ export const $watchlist = h('section', { class: 'gl-panel', 'aria-label': 'Lista
       delete st.lists[st.active];
       st.active = Object.keys(st.lists)[0];
       persist();
-    })),
-  h('div', { class: 'gl-addbox' }, $add, $hits), $rows);
+    }));
+const $addbox = h('div', { class: 'gl-addbox' }, $add, $hits);
+export const $watchlist = h('section', { class: 'gl-panel', 'aria-label': 'Lista de seguimiento' }, $views, $bar, $addbox, $rows);
 
 export function startWatchlist(): void {
   quotes.changed.on(paint);

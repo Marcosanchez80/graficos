@@ -28,4 +28,4 @@ Los textos de cada licencia están en la carpeta del paquete, dentro de `node_mo
 
 ## Datos
 
-Los precios vienen de las API públicas de Binance, Coinbase y Hyperliquid; las series macro, de los organismos que detalla `DATOS-MACRO.md`. Cada fuente tiene sus condiciones de uso: este proyecto los consulta para uso personal y no los redistribuye.
+Los precios vienen de las API públicas de Binance, Coinbase, Hyperliquid y Kraken; las series macro, de los organismos que detalla `DATOS-MACRO.md`. Cada fuente tiene sus condiciones de uso: este proyecto los consulta para uso personal y no los redistribuye.

@@ -7,10 +7,10 @@ import { ResilientSocket } from './socket';
 import { feedConnected, feedData, feedStarted } from './status';
 import { fold3D, is3D, open3D, THREE_DAYS, DAY } from './timeframes';
 
-type Range = { from?: number; to?: number; limit?: number; session?: string };
-type OnBar = (bar: OHLCV) => void;
-type Base = {
-  getBars(ticker: string, tf: string, range: Range): Promise<OHLCV[]>;
+export type Range = { from?: number; to?: number; limit?: number; session?: string };
+export type OnBar = (bar: OHLCV) => void;
+type Source = { getBars(ticker: string, tf: string, range: Range): Promise<OHLCV[]> };
+type Base = Source & {
   subscribe(ticker: string, tf: string, onBar: OnBar): () => void;
 };
 
@@ -59,14 +59,14 @@ function live3D(base: Base, subscribe: Base['subscribe'], ticker: string, onBar:
   return () => { stopped = true; off(); };
 }
 
-function tracked(name: string, ticker: string, onBar: OnBar): OnBar {
+export function tracked(name: string, ticker: string, onBar: OnBar): OnBar {
   feedStarted(name, ticker);
   return (b) => { feedData(name, ticker); onBar(b); };
 }
 
 /** Transmite velas por un socket propio y, si calla, completa por REST. */
-function streamCandles(o: {
-  name: string; ticker: string; tf: string; url: string; base: Base; onBar: OnBar;
+export function streamCandles(o: {
+  name: string; ticker: string; tf: string; url: string; base: Source; onBar: OnBar;
   onOpen?: (send: (m: unknown) => void) => void; parse: (m: any) => OHLCV | null; ping?: unknown;
 }): () => void {
   let last = 0;

@@ -3,12 +3,13 @@ import './styles.css';
 import es from '@luxalgo/vela/locales/es';
 import { registerIcon, registerLocale, registerWidgetAction, type ScriptingEngine } from '@luxalgo/vela/plugin';
 import { VelaWorkspace, type ChartCell } from '@luxalgo/vela/workspace';
-import { normSymbol, phone, setUi, showChart, setWorkspace, toast, ui, uiChanged, ws, type Ui } from './app';
+import { describe, normSymbol, phone, setUi, showChart, setWorkspace, toast, ui, uiChanged, ws, type Ui } from './app';
 import { APP_NAME, brandWatermark, logoSvg } from './core/brand';
-import { h, iconBtn, ICONS, iconSvg, type IconName } from './core/dom';
+import { h, icon, iconBtn, ICONS, iconSvg, type IconName } from './core/dom';
 import { esExtra } from './core/es-extra';
 import { formatters } from './core/format';
 import { FIRST_BARS, progressiveHistory } from './data/history';
+import { KrakenProvider, liveFx } from './data/kraken';
 import { MacroProvider, onMacroProblems } from './data/macro';
 import { AppBinance, AppCoinbase, AppHyperliquid } from './data/market';
 import { feedState, type FeedState } from './data/status';
@@ -24,7 +25,7 @@ import { $library } from './ui/library-panel';
 import { $replay, startReplayUi, toggleReplay } from './ui/replay';
 import { exportBackup, openSettings } from './ui/settings';
 import { $tester, startTester } from './ui/tester';
-import { $watchlist, addSymbol, markActive, startWatchlist } from './ui/watchlist';
+import { $watchlist, addSymbol, countView, favsChanged, isFav, markActive, startWatchlist, toggleFav } from './ui/watchlist';
 
 registerLocale({ ...es, messages: { ...es.messages, ...esExtra } });
 for (const name of Object.keys(ICONS) as IconName[]) registerIcon(`gl-${name}`, iconSvg(name, 22));
@@ -124,7 +125,7 @@ const workspace = new VelaWorkspace($chart, {
   layout: '1', symbol: 'binance:BTCUSDT', timeframe: '240', bars: FIRST_BARS, timeframes: TIMEFRAMES, live: true,
   theme: ui.theme, locale: 'es', formatters, persist: 'gl.workspace', autofocus: true, watermark: true,
   providers: {
-    binance: () => new AppBinance(), coinbase: () => new AppCoinbase(), hyperliquid: () => new AppHyperliquid(),
+    binance: () => new AppBinance(), coinbase: () => new AppCoinbase(), hyperliquid: () => new AppHyperliquid(), kraken: () => new KrakenProvider(),
     economics: () => new MacroProvider('ECONOMICS', 'Datos macro oficiales'), fx: () => new MacroProvider('FX', 'Divisas'), fx_idc: () => new MacroProvider('FX', 'Divisas'),
   },
   engines: { pine: () => makeEngine('pine') as ScriptingEngine, pinets: () => makeEngine('pinets') as ScriptingEngine },
@@ -138,6 +139,24 @@ setWorkspace(workspace);
 const STATE_TEXT: Record<FeedState, string> = { live: 'En vivo', delayed: 'Retrasado', offline: 'Sin conexión', loading: 'Conectando…', static: 'Dato oficial' };
 const STATE_HINT: Record<FeedState, string> = { live: 'Llegan velas en tiempo real', delayed: 'Hace más de 90 s que no llega una vela', offline: 'Reintentando la conexión', loading: 'Esperando la primera vela en vivo', static: 'Serie oficial, sin transmisión en vivo' };
 const pills = new Map<string, HTMLElement>();
+const stars = new Map<string, HTMLElement>();
+const liveBtns = new Map<string, HTMLElement>();
+/** Estrella del gráfico y atajo al mercado en vivo cuando el símbolo es un tipo de cambio oficial. */
+function paintCorner(): void {
+  for (const c of workspace.cells()) {
+    const star = stars.get(c.id), live = liveBtns.get(c.id);
+    if (!star || !live) continue;
+    const on = isFav(c.symbol);
+    const name = describe(normSymbol(c.symbol)).name;
+    star.classList.toggle('on', on);
+    star.setAttribute('aria-pressed', String(on));
+    star.title = on ? `Quitar ${name} de favoritos` : `Agregar ${name} a favoritos`;
+    star.setAttribute('aria-label', star.title);
+    const to = liveFx(normSymbol(c.symbol));
+    live.hidden = !to;
+    if (to) live.textContent = `Ver ${describe(to).name} en vivo`;
+  }
+}
 function paintState(): void {
   for (const c of workspace.cells()) {
     const el = pills.get(c.id);
@@ -164,17 +183,38 @@ function dress(cell: ChartCell): void {
   dressed.add(cell);
   brandWatermark(cell.host);
   const pill = h('span', { class: 'gl-state', role: 'status' });
-  cell.host.append(pill);
+  const star = h('button', { class: 'gl-star gl-favbtn', type: 'button', onclick: () => {
+    const name = describe(normSymbol(cell.symbol)).name;
+    toast(toggleFav(cell.symbol) ? `${name} agregado a favoritos` : `${name} quitado de favoritos`, 'success');
+  } }, icon('star', 18));
+  const live = h('button', { class: 'gl-livebtn', type: 'button', hidden: true, title: 'Este tipo de cambio oficial tiene un solo dato por día', onclick: () => {
+    const to = liveFx(normSymbol(cell.symbol));
+    if (to) cell.setSymbol(to);
+  } });
+  cell.host.append(h('div', { class: 'gl-corner' }, star, pill, live));
+  stars.set(cell.id, star);
+  liveBtns.set(cell.id, live);
+  // Cuenta como visto si el gráfico sigue abierto 5 s después.
+  let counted = '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const visit = () => {
+    const s = cell.symbol;
+    if (s === counted) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (pills.has(cell.id) && cell.symbol === s && s !== counted) { counted = s; countView(s); } }, 5000);
+  };
+  visit();
+  cell.chart.on('market:changed', visit);
   pills.set(cell.id, pill);
   progressiveHistory(cell);
   watchErrors(cell);
   watchScriptAlerts(cell);
-  cell.chart.on('market:changed', () => { markActive(); paintState(); refreshEditor(); });
+  cell.chart.on('market:changed', () => { markActive(); paintState(); paintCorner(); refreshEditor(); });
   for (const ev of ['indicator:added', 'indicator:removed'] as const) cell.chart.on(ev, () => refreshEditor());
   cell.chart.on('data:unresolved', (e) => toast(`Ninguna fuente tiene el símbolo ${e.symbol}`, 'error'));
 }
 workspace.cells().forEach(dress);
-workspace.on('cell:created', ({ id }) => { const c = workspace.cell(id); if (c) dress(c); });
+workspace.on('cell:created', ({ id }) => { const c = workspace.cell(id); if (c) { dress(c); paintCorner(); } });
 workspace.on('layout:changed', () => requestAnimationFrame(attribution));
 requestAnimationFrame(attribution);
 workspace.on('cell:active', () => { markActive(); refreshEditor(); });
@@ -187,6 +227,8 @@ onMacroProblems((all) => {
   pineLog.emit({ level: 'warn', text });
 });
 startWatchlist();
+favsChanged.on(paintCorner);
+paintCorner();
 startAlerts();
 startReplayUi();
 startTester();

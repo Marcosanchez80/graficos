@@ -150,7 +150,7 @@ export class MacroProvider {
     const all = await macroStatus().catch(() => [] as MacroStatus[]);
     return this.home === 'ECONOMICS'
       ? all.filter((s) => !s.id.startsWith('FX_')).map((s) => ({ ticker: s.id, description: `${s.name} (${s.source})`, type: 'economic' }))
-      : all.filter((s) => s.id.startsWith('FX_')).map((s) => ({ ticker: `${s.id.slice(3)}USD`, description: `${s.id.slice(3)} / USD (${s.source})`, type: 'forex' }));
+      : all.filter((s) => s.id.startsWith('FX_')).map((s) => ({ ticker: `${s.id.slice(3)}USD`, description: `${s.id.slice(3)} / USD oficial, un dato por día (${s.source})`, type: 'forex' }));
   }
 
   async getSymbolInfo(ticker: string) {
