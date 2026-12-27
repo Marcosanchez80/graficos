@@ -25,3 +25,19 @@ test('teléfono: pegar un script, agregarlo y volver al gráfico', async ({ app 
   await expect(app.locator('#bottom')).toBeHidden();
   expect(await app.evaluate(() => window.velero.ws.active.chart.indicators().some((i: any) => i.id.startsWith('gl:')))).toBe(true);
 });
+
+test('teléfono: la alerta sale como notificación del sistema aunque Android prohíba new Notification()', async ({ app }) => {
+  // Lo que hace Chrome en Android: el permiso existe, pero el constructor falla.
+  // getNotifications() no lista las que muestra Windows, así que se anota cada una cuando Chrome la acepta.
+  await app.evaluate(() => {
+    const w = window as any; w.shown = [];
+    w.Notification = class { static permission = 'granted'; constructor() { throw new TypeError('Illegal constructor'); } };
+    const real = ServiceWorkerRegistration.prototype.showNotification;
+    ServiceWorkerRegistration.prototype.showNotification = async function (title, options) { await real.call(this, title, options); w.shown.push(title); };
+  });
+  await expect.poll(() => app.evaluate(() => window.velero.quotes.get('binance:BTCUSDT')?.last ?? 0)).toBeGreaterThan(0);
+  await app.evaluate(() => { window.velero.addAlert({ symbol: 'binance:BTCUSDT', cond: 'above', price: 1, once: true }); });
+  await expect.poll(() => app.evaluate(() => (window as any).shown.join())).toContain('por encima de');
+  expect(await app.evaluate(() => JSON.parse(localStorage.getItem('gl.alerts')!)[0].active)).toBe(false);
+  expect(await app.evaluate(() => window.velero.alertHistory().length)).toBe(1);
+});

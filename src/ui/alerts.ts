@@ -41,16 +41,28 @@ function check(symbol: string): void {
     const before = prev.get(a.id);
     prev.set(a.id, q.last);
     if (!triggers(a.cond, a.price, before, q.last)) continue;
+    if (a.once) { a.active = false; commit(); } // antes de avisar: un fallo del aviso no debe dejarla activa
     fire(`${describe(symbol).name}: ${COND[a.cond].toLowerCase()} ${price(a.price)}`, `${a.note ? `${a.note}. ` : ''}Precio: ${price(q.last)}`);
-    if (a.once) { a.active = false; commit(); }
   }
+}
+
+/** Notificación del sistema. Chrome en Android solo la admite a través de un service worker. */
+async function notify(title: string, body: string): Promise<void> {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const base = import.meta.env.BASE_URL;
+  const options = { body, icon: `${base}icono-192.png` };
+  try { new Notification(title, options); return; } catch { /* Android: sigue por el service worker */ }
+  try {
+    await navigator.serviceWorker.register(`${base}sw.js`);
+    await (await navigator.serviceWorker.ready).showNotification(title, options);
+  } catch (e) { console.warn('No se pudo mostrar la notificación del sistema:', e); }
 }
 
 export function fire(title: string, text: string): void {
   history = [{ at: Date.now(), title, text }, ...history].slice(0, 200);
   save('alertlog', history);
   toast(`${title}. ${text}`, 'info', 10_000);
-  if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: text, icon: `${import.meta.env.BASE_URL}favicon.svg` });
+  void notify(title, text);
   changed.emit();
 }
 

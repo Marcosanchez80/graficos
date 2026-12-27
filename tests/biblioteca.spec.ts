@@ -165,5 +165,7 @@ test('probador de estrategias: métricas de PineTS, curva y operaciones coherent
   expect(r.closed).toBeGreaterThan(5);
   expect(await app.locator('.gl-tester tbody tr').count()).toBe(r.n);
   expect(r.s.wins + r.s.losses + r.s.even).toBe(r.closed);
-  expect(Math.abs(r.sum - r.s.netPnl)).toBeLessThan(0.01);
+  // La ganancia neta ya descuenta la comisión de entrada (0,05 %) de la posición que siga abierta.
+  const openFee = Math.abs(r.s.position ?? 0) * (r.s.avgPrice ?? 0) * 0.0005;
+  expect(Math.abs(r.sum - openFee - r.s.netPnl)).toBeLessThan(0.01);
 });
