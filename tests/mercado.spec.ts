@@ -4,7 +4,7 @@ const H4 = 14_400_000;
 
 test('abre en BTC/USDT 4h, en español, con cierres iguales a Binance', async ({ app }) => {
   expect(await app.evaluate(() => [window.velero.ws.active.symbol, window.velero.ws.active.timeframe, window.velero.ws.cells().length])).toEqual(['binance:BTCUSDT', '240', 1]);
-  await expect(app.getByRole('button', { name: 'Gráficos', exact: true })).toBeVisible();
+  await expect(app.getByRole('button', { name: 'Fábrica de Traders - Gráficos', exact: true })).toBeVisible();
   await expect(app.getByRole('button', { name: 'Indicadores', exact: true }).first()).toBeVisible();
   const id = await addScript(app, CLOSE);
   sameCloses((await plots(app, id)).c, await klines('BTCUSDT', '4h'), 290);

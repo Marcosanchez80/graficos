@@ -1,5 +1,5 @@
 // Identidad propia de la app: tres velas japonesas que forman un velero.
-export const APP_NAME = 'Gráficos';
+export const APP_NAME = 'Fábrica de Traders - Gráficos';
 
 const SHAPES =
   '<path d="M14 2v4M14 20v4M8 9v3M8 20v3M20 11v2M20 19v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +

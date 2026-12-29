@@ -1,4 +1,4 @@
-# Gráficos
+# Fábrica de Traders - Gráficos
 
 Plataforma personal de análisis técnico que corre en tu equipo: gráficos en vivo, herramientas de dibujo, más de cien indicadores y Pine Script. Sin cuentas, sin claves y sin pagos.
 
